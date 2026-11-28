@@ -1,0 +1,150 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leak Cost Calculator | Georgetown Leak Repair Experts</title><link rel="canonical" href="https://georgetownleakrepairpros.com/embed/leak-cost-calculator/"><meta name="robots" content="noindex,follow"><link rel="stylesheet" href="/static/styles.css"></head>
+<body class="embed-body"><script>
+(function() {
+  var TIERS = [
+    {max:7000,  rate:3.20},
+    {max:15000, rate:4.80},
+    {max:25000, rate:8.40},
+    {max:50000, rate:16.75},
+    {max:Infinity, rate:21.00}
+  ];
+  var BASELINE = 5000;
+
+  function tierCostOfLeak(leakGallonsPerMonth) {
+    var total = BASELINE + leakGallonsPerMonth;
+    function cost(gal) {
+      var c = 0, prev = 0, rem = gal;
+      for (var i = 0; i < TIERS.length; i++) {
+        if (rem <= 0) break;
+        var band = (TIERS[i].max === Infinity) ? rem: Math.min(rem, TIERS[i].max - prev);
+        c += (band / 1000) * TIERS[i].rate;
+        rem -= band;
+        prev = TIERS[i].max;
+      }
+      return c;
+    }
+    return cost(total) - cost(BASELINE);
+  }
+
+  function tierAt(gallons) {
+    for (var i = 0; i < TIERS.length; i++) {
+      if (gallons <= TIERS[i].max) return {tier: i+1, rate: TIERS[i].rate};
+    }
+    return {tier:5, rate:21.00};
+  }
+
+  function fmt(n, d) { return n.toFixed(d === undefined ? 0: d); }
+  function fmtMoney(n) { return "$" + n.toFixed(2); }
+
+  var currentType = "faucet";
+
+  window.setLeakType = function(type) {
+    currentType = type;
+    document.querySelectorAll(".lc-type-btn").forEach(function(b) {
+      b.classList.toggle("active", b.dataset.type === type);
+    });
+    document.getElementById("lc-drip-row").style.display    = type === "faucet" ? "": "none";
+    document.getElementById("lc-toilet-row").style.display  = type === "toilet" ? "": "none";
+    document.getElementById("lc-trickle-row").style.display = (type === "trickle" || type === "sprinkler") ? "": "none";
+    document.getElementById("lc-irrig-note").style.display  = type === "sprinkler" ? "": "none";
+  };
+
+  window.setDrips = function(n) {
+    document.getElementById("lc-drips").value = n;
+  };
+
+  window.calcCost = function() {
+    var count  = parseFloat(document.getElementById("lc-count").value) || 1;
+    var res    = document.getElementById("lc-result");
+    res.classList.remove("hidden");
+    var gpd;
+
+    if (currentType === "faucet") {
+      var drips = parseFloat(document.getElementById("lc-drips").value) || 60;
+      gpd = (drips * 60 * 24) / 15140;
+    } else if (currentType === "toilet") {
+      gpd = parseFloat(document.getElementById("lc-toilet-gpd").value) || 480;
+    } else {
+      gpd = (parseFloat(document.getElementById("lc-gph").value) || 0) * 24;
+    }
+    gpd *= count;
+
+    if (gpd <= 0) {
+      res.innerHTML = "<p class='no-leak-msg'>Enter a rate above zero to calculate.</p>";
+      return;
+    }
+
+    var gpm = gpd * 30.44;
+    var gpy = gpd * 365;
+    var wcm = tierCostOfLeak(gpm);
+    var wcy = wcm * 12;
+    var tier = tierAt(BASELINE + gpm);
+    var bathtubs = Math.round(gpy / 30);
+    var tierWarn = tier.tier >= 2
+      ? "<div class='result-callout tier'>At this leak rate, monthly water usage may enter <strong>Tier " + tier.tier + " at " + fmtMoney(tier.rate) + " per 1,000 gallons</strong>. Georgetown water pricing is designed to make higher usage significantly more expensive.</div>"
+     : "";
+
+    res.innerHTML =
+      "<div class='result-big'>" + fmtMoney(wcm) + "<span style='font-size:1rem'>/month</span></div>"
+      + "<div class='result-sub'>Based on " + fmt(gpd, 1) + " gallons/day from " + (count > 1 ? count + " fixtures": "1 fixture") + "</div>"
+      + "<div class='result-row'><span>Gallons per day</span><strong>" + fmt(gpd, 1) + "</strong></div>"
+      + "<div class='result-row'><span>Gallons per month</span><strong>" + fmt(gpm, 0) + "</strong></div>"
+      + "<div class='result-row'><span>Gallons per year</span><strong>" + fmt(gpy, 0) + "</strong></div>"
+      + "<div class='result-row'><span>Added water cost per year</span><strong>" + fmtMoney(wcy) + "</strong></div>"
+      + tierWarn
+      + "<div class='result-callout good'>That is about " + bathtubs + " bathtubs of water wasted per year.</div>"
+      + "<p class='sewer-note'>Georgetown residential sewer is a flat $68.15/month. A leak does not raise your sewer bill.</p>"
+      + "<a class='t-calc-btn' style='margin-top:16px' href='tel:+15127376168'>&#9742; Call (512) 737-6168</a>";
+  };
+
+  document.addEventListener("DOMContentLoaded", function() {
+    document.querySelectorAll(".lc-type-btn").forEach(function(b) {
+      b.addEventListener("click", function() { window.setLeakType(b.dataset.type); });
+    });
+    document.getElementById("lc-calc-btn").addEventListener("click", window.calcCost);
+    window.setLeakType("faucet");
+  });
+})();
+</script><div class="tool-card">
+<h2>Leak Cost Calculator</h2>
+<div class="tool-section-label">Type of leak</div>
+<div class="t-btn-row">
+<button class="t-btn-sel lc-type-btn active" data-type="faucet">Dripping faucet</button>
+<button class="t-btn-sel lc-type-btn" data-type="toilet">Running toilet</button>
+<button class="t-btn-sel lc-type-btn" data-type="trickle">Steady trickle</button>
+<button class="t-btn-sel lc-type-btn" data-type="sprinkler">Sprinkler / irrigation</button>
+</div>
+<div id="lc-drip-row">
+<div class="tool-section-label">Drips per minute</div>
+<div class="t-btn-row">
+<button class="t-btn-sel drip-btn" data-drips="10">Slow: 10</button>
+<button class="t-btn-sel drip-btn active" data-drips="60">Steady: 60</button>
+<button class="t-btn-sel drip-btn" data-drips="120">Fast: 120</button>
+</div>
+<div class="t-field">
+<label for="lc-drips">Or enter drips/min</label>
+<input id="lc-drips" min="1" type="number" value="60"/>
+</div>
+</div>
+<div id="lc-toilet-row">
+<div class="t-field">
+<label for="lc-toilet-gpd">Gallons per day (default 480)</label>
+<input id="lc-toilet-gpd" min="1" type="number" value="480"/>
+</div>
+</div>
+<div id="lc-trickle-row">
+<div class="t-field">
+<label for="lc-gph">Gallons per hour</label>
+<input id="lc-gph" min="0.1" step="0.1" type="number" value="5"/>
+</div>
+</div>
+<div id="lc-irrig-note">
+      Outdoor sprinkler leaks drain to the yard, not the sewer. Only water cost applies. Georgetown residential tiers apply to all water use through the home meter.
+    </div>
+<div class="t-field">
+<label for="lc-count">Number of leaking fixtures</label>
+<input id="lc-count" min="1" type="number" value="1"/>
+</div>
+<button class="t-calc-btn" id="lc-calc-btn">Calculate cost</button>
+<div class="tool-result hidden" id="lc-result"></div>
+</div><script>document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll(".drip-btn").forEach(function(b){b.addEventListener("click",function(){window.setDrips(parseInt(b.getAttribute("data-drips"),10));});});});</script><p class="embed-foot">Powered by <a href="https://georgetownleakrepairpros.com/">Georgetown Leak Repair Experts</a></p></body></html>
